@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { BOOK, RIBBONS, RESERVE } from '../../content/bookContent.js'
+import { BOOK, RIBBONS } from '../../content/bookContent.js'
 import { Page } from './Pages.jsx'
 import Marquee from './Marquee.jsx'
-import ReservationSection from './ReservationSection.jsx'
 import './book.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -25,16 +24,14 @@ gsap.registerPlugin(ScrollTrigger)
   unturned leaves pile up with leaf 0 on top, and once turned the sign
   flips and the most recently turned leaf sits on top of the left pile.
 
-  SCROLL (desktop)
-  The whole section is pinned. Each 100vh of scroll moves one spread; when
-  the spread index changes, the leaves flip with a real 0.9s tween (not
-  scrubbed), then the new spread's text "writes itself in". After the last
-  spread, a further 160vh scrubs the transition into the reservation card.
+  SCROLL
+  The book is pinned. Each 100vh of scroll moves one spread; when the
+  spread index changes, the leaves flip with a real 0.9s tween (not
+  scrubbed), then the new spread's text "writes itself in".
 
   PHONES (< 768px)
   One page is shown at a time: positions are [spread, left|right] pairs and
-  the book slides sideways between them. Only the book is pinned; the
-  reservation card follows in normal flow.
+  the book slides sideways between them.
 
   REDUCED MOTION
   No pinning, no flips, no blur: the tabs and arrows swap spreads with a
@@ -46,10 +43,8 @@ const L = S - 1 // leaves that turn
 
 export default function BookSection() {
   const root = useRef(null)
-  const cardRef = useRef(null)
-  const api = useRef({ go() {}, step() {}, reserve() {}, home() {} })
+  const api = useRef({ go() {}, step() {}, home() {} })
   const [active, setActive] = useState(0)
-  const [tasting, setTasting] = useState(false)
 
   useLayoutEffect(() => {
     const el = root.current
@@ -158,7 +153,6 @@ export default function BookSection() {
       { any: 'all', phone: '(max-width: 767px)', reduce: '(prefers-reduced-motion: reduce)' },
       (ctx) => {
         const { phone, reduce } = ctx.conditions
-        const flow = phone || reduce // card in normal flow, not inside the pinned scene
         const stage = q('.kb-stage')[0]
         const slide = q('.kb-slide')[0]
 
@@ -224,65 +218,30 @@ export default function BookSection() {
           allPages.forEach((p) => blank(p, true))
         }
 
-        // ---------- the transition into "Book a Table" (desktop only) ----------
-        // Progress 0 → 1 is scrubbed by the last 160vh of the pinned scroll.
-        let trans = null
-        if (!flow) {
-          const H = () => window.innerHeight
-          trans = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
-          trans
-            // 0 → .15: the book holds; a red "reserve the tasting" pill fades in above it
-            .fromTo(q('.kb-pill'), { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.15 }, 0)
-            // .15 → .55: the book (and tab bar) is pushed up ~75vh and shrinks a little;
-            // only its bottom strip and the tabs stay in frame at the top
-            .to(q('.kb-bookwrap'), { y: () => -0.75 * H(), scale: 0.9, duration: 0.4, ease: 'power1.inOut' }, 0.15)
-            .to(q('.kb-pill'), { autoAlpha: 0, duration: 0.2 }, 0.3) // it rides up with the book, then fades
-            .to(q('.kb-head'), { autoAlpha: 0, y: -40, duration: 0.2 }, 0.15)
-            .to(q('.kb-thin-bottom'), { autoAlpha: 0, duration: 0.15 }, 0.15)
-            // .2 → .6: the dark card rises and tips upright, landing with a slight overshoot
-            .fromTo(q('.kb-cardwrap'),
-              { y: () => 0.6 * H(), rotationX: 25, autoAlpha: 0 },
-              { y: 0, rotationX: 0, autoAlpha: 1, duration: 0.4, ease: 'back.out(1.2)' }, 0.2)
-            // .3 → 1: the tilted ribbons slide in from below, behind and under the card
-            .fromTo(q('.kb-ribbons'), { y: () => 0.5 * H(), autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'power2.out' }, 0.3)
-        }
-
         // ---------- scroll ----------
         let st = null
         let jump = null
         const stepPx = () => window.innerHeight * (phone ? 0.7 : 1)
         const flipLen = () => (positions.length - 1) * stepPx()
-        const transLen = () => window.innerHeight * 1.6
+        const holdLen = () => stepPx() * 0.6 // a little extra scroll on the last spread before unpinning
 
         const sync = (self) => {
           const px = self.scroll() - self.start
           goPos(gsap.utils.clamp(0, positions.length - 1, Math.round(px / stepPx())))
-          if (trans) {
-            const tp = gsap.utils.clamp(0, 1, (px - flipLen()) / transLen())
-            gsap.to(trans, { progress: tp, duration: 0.5, ease: 'power2.out', overwrite: true })
-          }
         }
 
         if (!reduce) {
-          const pinEl = flow ? stage : el
           st = ScrollTrigger.create({
-            trigger: pinEl,
-            pin: pinEl,
+            trigger: el,
+            pin: el,
             start: 'top top',
-            end: () => `+=${flipLen() + (flow ? 0 : transLen())}`,
+            end: () => `+=${flipLen() + holdLen()}`,
             invalidateOnRefresh: true,
             onUpdate: sync,
-            onRefresh: (self) => { trans && trans.invalidate(); sync(self) },
+            onRefresh: sync,
           })
           // write the cover in as the book comes into view
           ScrollTrigger.create({ trigger: el, start: 'top 70%', once: true, onEnter: () => cur < 0 && goPos(0) })
-          // on phones the card simply rises into place
-          if (flow) {
-            gsap.fromTo(q('.kb-cardwrap'), { y: 80, autoAlpha: 0 }, {
-              y: 0, autoAlpha: 1, duration: 0.9, ease: 'back.out(1.2)',
-              scrollTrigger: { trigger: q('.kb-res')[0], start: 'top 85%', toggleActions: 'play none none reverse' },
-            })
-          }
         } else {
           goPos(0)
         }
@@ -312,11 +271,6 @@ export default function BookSection() {
           go: (spread) => go(positions.findIndex((p) => p.s === spread)),
           step: (dir) => go((jump ? target : Math.max(cur, 0)) + dir),
           home: () => go(0),
-          reserve: () => {
-            setTasting(true)
-            if (flow || !st) cardRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
-            else scrollTo(st.end)
-          },
         }
 
         // ---------- sideways input: swipe / trackpad / shift+wheel ----------
@@ -383,12 +337,9 @@ export default function BookSection() {
   }, [])
 
   const onKeyDown = (e) => {
-    if (e.target.closest('.rs-card')) return // arrow keys belong to the form there
     if (e.key === 'ArrowRight') { e.preventDefault(); api.current.step(1) }
     if (e.key === 'ArrowLeft') { e.preventDefault(); api.current.step(-1) }
   }
-
-  const reserve = () => api.current.reserve()
 
   return (
     <section className="kb" id="menu" ref={root} aria-labelledby="kb-h" onKeyDown={onKeyDown}>
@@ -399,20 +350,18 @@ export default function BookSection() {
         </header>
 
         <div className="kb-bookwrap">
-          <button type="button" className="kb-pill" onClick={reserve}>{RESERVE.pill}</button>
-
           <div className="kb-3d" tabIndex={0} aria-label="Menu book. Left and right arrow keys turn the pages.">
             <div className="kb-slide">
               <div className="kb-book">
                 <span className="kb-book-shadow kb-book-shadow-l" aria-hidden="true" style={{ transform: `translateZ(${-(L + 2)}px)` }} />
                 <span className="kb-book-shadow kb-book-shadow-r" aria-hidden="true" style={{ transform: `translateZ(${-(L + 2)}px)` }} />
                 <div className="kb-static kb-static-r">
-                  <Page spread={L} side="right" onReserve={reserve} />
+                  <Page spread={L} side="right" />
                 </div>
                 {Array.from({ length: L }, (_, i) => (
                   <div className="kb-leaf" key={i}>
-                    <div className="kb-face kb-front"><Page spread={i} side="right" onReserve={reserve} /></div>
-                    <div className="kb-face kb-back"><Page spread={i + 1} side="left" onReserve={reserve} /></div>
+                    <div className="kb-face kb-front"><Page spread={i} side="right" /></div>
+                    <div className="kb-face kb-back"><Page spread={i + 1} side="left" /></div>
                   </div>
                 ))}
                 <span className="kb-bookmark" aria-hidden="true" style={{ transform: `translateZ(${L + 3}px)` }} />
@@ -445,17 +394,6 @@ export default function BookSection() {
         <Marquee className="kb-thin-bottom mq-thin" words={RIBBONS.thin} seconds={30} />
       </div>
 
-      <div className="kb-res" aria-labelledby="rs-h">
-        <div className="kb-ribbons" aria-hidden="true">
-          <div className="kb-ribbons-tilt">
-            <Marquee className="mq-thin mq-dark" words={RIBBONS.thin} reverse seconds={34} />
-            <Marquee className="mq-main" words={RIBBONS.main} seconds={25} />
-          </div>
-        </div>
-        <div className="kb-cardwrap">
-          <ReservationSection ref={cardRef} tasting={tasting} setTasting={setTasting} onBackToMenu={() => api.current.home()} />
-        </div>
-      </div>
     </section>
   )
 }

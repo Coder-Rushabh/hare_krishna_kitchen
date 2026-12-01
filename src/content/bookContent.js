@@ -1,8 +1,8 @@
 /*
-  Everything the "Open the Book" + "Book a Table" section shows lives here.
+  Everything the "Open the Book" menu section shows lives here.
   Edit this file to change chapters, dishes, prices, ribbon words and photos.
 
-  NOTE: prices, the tasting menu and the seating areas are placeholders.
+  NOTE: prices and the tasting menu are placeholders.
   Swap them for the real ones before going live.
 */
 
@@ -144,7 +144,8 @@ export const BOOK = {
         ],
         price: '₹650',
         per: 'per guest',
-        cta: 'Reserve the tasting',
+        cta: 'Order your thali',
+        ctaHref: '#build',
       },
       right: {
         type: 'thanks',
@@ -159,35 +160,4 @@ export const BOOK = {
 export const RIBBONS = {
   main: ['Masala Chaas', 'Kesar Lassi', 'Aamras Season', 'Sunday Thali', 'Unlimited Refills', 'Fresh Phulkas'],
   thin: ['Home-style Indian kitchen', 'Jain on request', 'Cooked after you order', 'Family tables welcome'],
-}
-
-// ------------------------------------------------------- the reservation
-export const RESERVE = {
-  eyebrow: 'Reservations',
-  title: 'Book a',
-  titleAccent: 'Table.',
-  pill: 'Reserve the tasting',
-  days: 14, // how many date chips, starting today
-  times: ['12:30 PM', '1 PM', '1:30 PM', '7 PM', '7:30 PM', '8 PM', '8:30 PM', '9 PM'],
-  defaultTime: '7:30 PM',
-  maxGuests: 12,
-  tastingPrice: 650,
-  // Seating areas. `img` is optional: without one the tile shows a coloured
-  // card with the glyph. Add real photos of the restaurant here.
-  places: [
-    { id: 'hall', label: 'Dining Hall', img: '/images/wall.png', glyph: '◆' },
-    { id: 'courtyard', label: 'Courtyard', img: null, glyph: '☀' },
-    { id: 'family', label: 'Family Room', img: null, glyph: '❖' },
-    { id: 'terrace', label: 'Terrace', img: null, glyph: '☾' },
-    { id: 'counter', label: 'Chef’s Counter', img: null, glyph: '✦' },
-  ],
-  // Photos the card's left side cycles through (after the chosen area's photo)
-  heroPhotos: ['/images/jain/shrikhand.webp', '/images/jain/puran-poli.webp', '/images/jain/dal-dhokli.webp'],
-
-  // Called with the booking when someone presses "Reserve my table".
-  // Not connected to anything yet: send it to your booking system, a form
-  // service or WhatsApp here. Return a promise; throw to show an error.
-  async onReserve(booking) {
-    console.info('[reservation request]', booking)
-  },
 }

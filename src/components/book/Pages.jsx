@@ -96,7 +96,7 @@ function List({ p, n }) {
   )
 }
 
-function Tasting({ p, onReserve }) {
+function Tasting({ p }) {
   return (
     <div className="pg-paper pg-tasting">
       <Ink as="h3" g={1} className="pg-h pg-h-center">{p.title} <em>{p.titleAccent}</em> {p.titleEnd}</Ink>
@@ -112,7 +112,7 @@ function Tasting({ p, onReserve }) {
         <Ink g={3} className="pg-price-per">{p.per}</Ink>
       </div>
       <span className="ink pg-cta-wrap" data-g={4}>
-        <button type="button" className="ink-t pg-cta" data-pop="" onClick={onReserve}>{p.cta}</button>
+        <a href={p.ctaHref} className="ink-t pg-cta" data-pop="">{p.cta}</a>
       </span>
     </div>
   )
@@ -130,7 +130,7 @@ function Thanks({ p }) {
 
 const RENDER = { cover: Cover, welcome: Welcome, photo: Photo, list: List, tasting: Tasting, thanks: Thanks }
 
-export function Page({ spread, side, onReserve }) {
+export function Page({ spread, side }) {
   const s = BOOK.spreads[spread]
   const p = s[side]
   const Comp = RENDER[p.type]
@@ -138,7 +138,7 @@ export function Page({ spread, side, onReserve }) {
   return (
     <div className={`kb-pg kb-pg-${side} is-blank`} data-spread={spread} data-side={side} data-type={p.type}>
       {/* chapter number = spread index (spread 0 is the closed cover) */}
-      <Comp p={p} n={spread} onReserve={onReserve} />
+      <Comp p={p} n={spread} />
       {spread > 0 && p.type !== 'photo' && <span className="pg-folio">{folio}</span>}
       <span className="kb-shade" />
       <span className="kb-cast" />
