@@ -8,8 +8,8 @@ export const SITE = {
   name: 'Hare Krishna Kitchen',
 
   // WhatsApp number that receives orders: country code + number, digits only.
-  whatsapp: '919876543210', // DEMO
-  phoneDisplay: '+91 98765 43210', // DEMO, shown on the page
+  whatsapp: '910000000000', // DEMO: 91 (India) + 10-digit mobile
+  phoneDisplay: '+91 00000 00000', // DEMO, shown on the page
 
   // Your restaurant pages on the delivery apps
   swiggy: 'https://www.swiggy.com/', // DEMO: paste your Swiggy restaurant link
