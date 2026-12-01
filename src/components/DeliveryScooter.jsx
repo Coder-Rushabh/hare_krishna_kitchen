@@ -1,3 +1,5 @@
+import Picture from './Picture.jsx'
+
 /*
   DeliveryScooter: the delivery rider rides along the top edge of the footer,
   left to right, on a loop. All motion is CSS (see index.css, "footer scooter"):
@@ -18,7 +20,7 @@ export default function DeliveryScooter() {
           </g>
         </svg>
         <div className="ds-jiggle">
-          <img className="ds-img" src="/images/delivery-scooter.webp" alt="" width="535" height="522" />
+          <Picture className="ds-pic" src="/images/delivery-scooter.webp" sizes="150px" placeholder={false} />
         </div>
       </div>
     </div>

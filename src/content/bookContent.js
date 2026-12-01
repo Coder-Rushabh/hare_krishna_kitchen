@@ -144,8 +144,8 @@ export const BOOK = {
         ],
         price: '₹650',
         per: 'per guest',
-        cta: 'Order your thali',
-        ctaHref: '#build',
+        priceValue: 650, // ₹, used for the order total
+        cta: 'Add to my order',
       },
       right: {
         type: 'thanks',

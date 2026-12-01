@@ -17,6 +17,7 @@
 *::after { box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
+html.lenis { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -42,7 +43,9 @@ h1, h2, h3 {
 img { display: block; max-width: 100%; }
 
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--turmeric); outline-offset: 3px; border-radius: 6px; }
+/* dark ring on the light page (14:1); turmeric on the dark sections (5.4:1) */
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+.footer :focus-visible, .close :focus-visible { outline-color: var(--turmeric); }
 
 /* ---------- buttons ---------- */
 .btn {
@@ -155,6 +158,16 @@ a { color: inherit; }
 .ha-food-turn { width: 100%; height: 100%; will-change: transform; }
 .ha-food-spin { display: block; width: 100%; height: 100%; will-change: transform; }
 .ha-kitchen { z-index: 3; }
+
+/* Progressive hero layers (HeroImg): blurred preview first, sharp image fades
+   in over it. visibility + a keyframe fade are used because GSAP owns the
+   layers' inline opacity/filter during the scroll scenes. */
+.ha picture { display: contents; }
+.ha-lqip { pointer-events: none; }
+.ha-food-spin.ha-lqip { position: absolute; inset: 0; }
+.ha-lqip.is-done { visibility: hidden; transition: visibility 0s linear 0.6s; }
+.ha-stage img.is-wait { visibility: hidden; }
+.ha-stage img.is-in { animation: pic-in 0.6s ease-out; }
 
 /* dish labels + steam, riding on the turning thali (HeroAnimation TAGS) */
 .ha-tags { position: absolute; inset: 0; pointer-events: none; }
@@ -386,6 +399,7 @@ a { color: inherit; }
   background: #e9dccb;
   box-shadow: 0 34px 50px -26px rgba(42, 27, 18, 0.5), 0 6px 14px -6px rgba(42, 27, 18, 0.25);
 }
+.jm-photo .pic { position: absolute; inset: 0; }
 .jm-photo img { width: 100%; height: 100%; object-fit: cover; }
 .jm-photo figcaption {
   position: absolute;
@@ -504,6 +518,9 @@ a { color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) { .bowl { animation: none; } }
 .plate-summary { min-height: 3.2em; margin: 18px 0; color: var(--ink-soft); max-width: 40ch; }
+.plate-price { margin: 0 0 14px; font-family: var(--font-display); font-size: 40px; line-height: 1; color: var(--wood); }
+.plate-ctas { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.plate-ctas .btn { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
 
 /* ---------- steps ---------- */
 .steps {
@@ -532,7 +549,8 @@ a { color: inherit; }
   display: grid;
   place-items: center;
   padding: 80px 16px;
-  background: url('/images/wall.png') center 30% / cover no-repeat;
+  background: url('/img/wall/1024.webp') center 30% / cover no-repeat;
+  background-image: image-set(url('/img/wall/1024.avif') type('image/avif'), url('/img/wall/1024.webp') type('image/webp'));
   color: #fff6ea;
   text-align: center;
 }
@@ -585,7 +603,7 @@ a { color: inherit; }
   transform-origin: 55% 100%;
   animation: ds-jiggle 0.34s ease-in-out infinite;
 }
-.ds-img { display: block; width: 100%; height: auto; }
+.ds-pic img { display: block; width: 100%; height: auto; }
 .ds-lines { width: 52px; height: auto; margin-right: -6px; animation: ds-lines 0.28s steps(2) infinite; }
 
 @keyframes ds-ride {
@@ -624,4 +642,163 @@ a { color: inherit; }
 @media (max-width: 420px) {
   .dish-grid { grid-template-columns: 1fr 1fr; }
   .wordmark { font-size: 19px; }
+}
+
+/* ---------- photos: skeleton + blur-up (components/Picture.jsx) ---------- */
+/* :where() keeps these at zero specificity so each section's own img rules win */
+:where(.pic) { position: relative; display: block; }
+:where(.pic) picture { display: contents; }
+:where(.pic) img { display: block; max-width: 100%; height: auto; }
+/* while loading: the tiny blurred photo, with a light sweep over it */
+.pic.is-loading {
+  background: var(--lqip) center / cover no-repeat, #e9dccb;
+  overflow: hidden;
+}
+.pic.is-loading img { opacity: 0; }
+.pic.is-loading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 250, 243, 0.45) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: pic-shimmer 1.4s linear infinite;
+  pointer-events: none;
+}
+.pic.is-loaded img { animation: pic-in 0.6s ease-out; }
+@keyframes pic-shimmer { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@keyframes pic-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pic.is-loading::before { animation: none; }
+  .pic.is-loaded img, .ha-stage img.is-in { animation: none; }
+}
+
+/* ---------- three.js layers ---------- */
+/* ambient spices: fixed behind the page, shows through plain sections */
+.ambient-3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.5; }
+main, .footer { position: relative; z-index: 1; }
+/* order moment: above the floating buttons, below the cart drawer */
+.order-3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 70; pointer-events: none; }
+
+/* ---------- Fresh & pure veg: fan of dish cards (FreshVeg.jsx) ---------- */
+.fv {
+  --veg: #1f6b28;          /* veg-mark green, 5.7:1 on the cream */
+  --cw: clamp(150px, 19vw, 280px); /* card width */
+  --step: 15deg;           /* angle between neighbouring cards */
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  padding: clamp(64px, 9vw, 120px) 0 clamp(72px, 9vw, 120px);
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 28%, rgba(245, 180, 40, 0.18), transparent 70%),
+    linear-gradient(180deg, #fffaf3 0%, var(--canvas) 100%);
+  text-align: center;
+}
+.fv-fan {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  height: calc(var(--cw) * 1.62);
+}
+.fv-card {
+  --open: 1;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: var(--cw);
+  margin-left: calc(var(--cw) / -2);
+}
+/* every card hangs from the same point far below, so rotating lays them on an arc */
+.fv-tilt {
+  position: relative;
+  transform-origin: 50% 330%;
+  transform: rotate(calc(var(--i) * var(--step) * var(--open)));
+}
+.fv-card.is-mid .fv-tilt { transform: scale(1.08); }
+.fv-photo {
+  aspect-ratio: 4 / 5;
+  border: 6px solid #fffaf3;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 30px 50px -28px rgba(42, 27, 18, 0.55), 0 4px 12px -6px rgba(42, 27, 18, 0.25);
+}
+.fv-photo img { width: 100%; height: 100%; object-fit: cover; }
+.fv-label {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 250, 243, 0.92);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.fv-orn { position: absolute; top: clamp(28px, 4vw, 56px); width: 34px; height: 34px; }
+/* two little diamonds, one filled and one outlined */
+.fv-orn::before, .fv-orn::after {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  transform: rotate(45deg);
+}
+.fv-orn::before { left: 2px; bottom: 2px; background: var(--wood); }
+.fv-orn::after { left: 13px; top: 2px; border: 2px solid var(--wood); }
+.fv-orn-l { left: clamp(16px, 6vw, 80px); }
+.fv-orn-r { right: clamp(16px, 6vw, 80px); transform: scaleX(-1); }
+
+.fv-copy { position: relative; z-index: 20; max-width: 680px; margin: clamp(8px, 2vw, 24px) auto 0; padding: 0 20px; }
+.fv-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--veg);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fv-veg { width: 18px; height: 18px; flex: none; color: var(--veg); }
+.fv-title {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1;
+  font-size: clamp(40px, 5.6vw, 84px);
+  color: var(--ink);
+}
+.fv-title em { font-style: normal; color: var(--veg); }
+.fv-sub { margin: 18px auto 0; max-width: 52ch; color: var(--ink-soft); font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; }
+.fv-promises {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+}
+.fv-promises li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fv-promises .fv-veg { width: 14px; height: 14px; }
+.fv-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
+
+@media (max-width: 700px) {
+  .fv { --cw: 42vw; --step: 19deg; }
+  .fv-label { font-size: 12px; bottom: 10px; }
+  .fv-orn { display: none; }
 }

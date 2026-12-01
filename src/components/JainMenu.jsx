@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import AddButton from '../order/AddButton.jsx'
+import { slug } from '../order/CartContext.jsx'
+import Picture from './Picture.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -12,13 +15,13 @@ gsap.registerPlugin(ScrollTrigger)
 */
 
 const DISHES = [
-  { name: 'Khaman Dhokla', img: '/images/jain/dhokla.webp', note: 'Steamed, soft, tempered with mustard seed' },
-  { name: 'Khandvi', img: '/images/jain/khandvi.webp', note: 'Silky gram-flour rolls with coconut' },
-  { name: 'Dal Dhokli', img: '/images/jain/dal-dhokli.webp', note: 'Wheat dumplings simmered in sweet-sour dal' },
-  { name: 'Kadhi', img: '/images/jain/kadhi.webp', note: 'Yogurt curry, gently spiced' },
-  { name: 'Puran Poli', img: '/images/jain/puran-poli.webp', note: 'Sweet lentil flatbread with ghee' },
-  { name: 'Kesar Shrikhand', img: '/images/jain/shrikhand.webp', note: 'Hung curd, saffron and pistachio' },
-  { name: 'Moong Dal Halwa', img: '/images/jain/moong-dal-halwa.webp', note: 'Slow-roasted in ghee' },
+  { name: 'Khaman Dhokla', img: '/images/jain/dhokla.webp', note: 'Steamed, soft, tempered with mustard seed', price: 90 },
+  { name: 'Khandvi', img: '/images/jain/khandvi.webp', note: 'Silky gram-flour rolls with coconut', price: 110 },
+  { name: 'Dal Dhokli', img: '/images/jain/dal-dhokli.webp', note: 'Wheat dumplings simmered in sweet-sour dal', price: 180 },
+  { name: 'Kadhi', img: '/images/jain/kadhi.webp', note: 'Yogurt curry, gently spiced', price: 130 },
+  { name: 'Puran Poli', img: '/images/jain/puran-poli.webp', note: 'Sweet lentil flatbread with ghee', price: 120 },
+  { name: 'Kesar Shrikhand', img: '/images/jain/shrikhand.webp', note: 'Hung curd, saffron and pistachio', price: 110 },
+  { name: 'Moong Dal Halwa', img: '/images/jain/moong-dal-halwa.webp', note: 'Slow-roasted in ghee', price: 140 },
 ]
 
 // Resting tilt and vertical offset per card, so the row feels hand-placed
@@ -147,10 +150,14 @@ export default function JainMenu() {
                 <div className="jm-inner">
                   <span className="jm-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                   <figure className="jm-photo">
-                    <img src={d.img} alt={d.name} loading="lazy" width="720" height="900" />
+                    <Picture src={d.img} alt={d.name} sizes="(max-aspect-ratio: 1/1) min(68vw, 40vh), min(26vw, 40vh)" />
                     <figcaption>
                       <span className="jm-name">{d.name}</span>
                       <span className="jm-note">{d.note}</span>
+                      <span className="jm-buy">
+                        <b>₹{d.price}</b>
+                        <AddButton item={{ id: `jain-${slug(d.name)}`, name: `${d.name} (Jain)`, price: d.price }} className="ab-card" />
+                      </span>
                     </figcaption>
                   </figure>
                 </div>

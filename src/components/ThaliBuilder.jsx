@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { SITE } from '../content/siteConfig.js'
+import { useCart, useOrderUi, rupees, announceAdd } from '../order/CartContext.jsx'
 
 const DISHES = [
   { id: 'dal-tadka', name: 'Dal tadka', kind: 'Dal', color: '#E3A92B' },
@@ -30,14 +32,59 @@ export default function ThaliBuilder() {
     [picked]
   )
 
-  const message = encodeURIComponent(
-    `Hi Hare Krishna Kitchen, I would like a thali with: ${chosen.map((d) => d.name).join(', ')}.`
-  )
+  // Price: base price covers the first few bowls, each extra bowl costs a little more
+  const t = SITE.thali
+  const price = t.basePrice + Math.max(0, chosen.length - t.includedBowls) * t.extraBowl
+  const { add, qtyOf } = useCart()
+  const { openDrawer } = useOrderUi()
+  const id = `thali-${[...picked].sort().join('+')}`
+  const inOrder = qtyOf(id)
+  const addThali = () => add({ id, name: `Custom thali (${chosen.map((d) => d.name).join(', ')})`, price })
 
   return (
-    <section className="builder" id="build" aria-labelledby="build-h">
-    
-     
+    <section className="builder" id="build" aria-labelledby="build-h" data-ambient>
+      <div className="builder-copy">
+        <h2 id="build-h">Build your thali</h2>
+        <p>
+          Pick up to {MAX} bowls. {rupees(t.basePrice)} for {t.includedBowls} bowls, {rupees(t.extraBowl)} for each extra one.
+        </p>
+        <ul className="dish-grid">
+          {DISHES.map((d) => {
+            const on = picked.includes(d.id)
+            return (
+              <li key={d.id}>
+                <button
+                  type="button"
+                  className={`dish ${on ? 'on' : ''}`}
+                  aria-pressed={on}
+                  disabled={!on && picked.length >= MAX}
+                  onClick={() => toggle(d.id)}
+                >
+                  <span className="swatch" style={{ background: d.color }} aria-hidden="true" />
+                  <span className="dish-name">{d.name}</span>
+                  <span className="dish-kind">{d.kind}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      <div className="plate-wrap">
+        <Plate chosen={chosen} />
+        <p className="plate-summary" aria-live="polite">
+          {chosen.length
+            ? `${chosen.length} bowl${chosen.length > 1 ? 's' : ''}: ${chosen.map((d) => d.name).join(', ')}`
+            : 'Your plate is empty. Pick a few bowls.'}
+        </p>
+        <p className="plate-price">{rupees(price)}</p>
+        <div className="plate-ctas">
+          <button type="button" className={`btn ${chosen.length ? '' : 'btn-disabled'}`} onClick={(e) => { announceAdd(e, id); addThali() }} disabled={!chosen.length}>
+            {inOrder ? `Add another (${inOrder} in order)` : 'Add thali to order'}
+          </button>
+          {inOrder > 0 && <button type="button" className="btn btn-ghost" onClick={openDrawer}>View order</button>}
+        </div>
+      </div>
     </section>
   )
 }

@@ -1,4 +1,7 @@
 import { BOOK } from '../../content/bookContent.js'
+import AddButton from '../../order/AddButton.jsx'
+import { useCart, useOrderUi, slug, announceAdd } from '../../order/CartContext.jsx'
+import Picture from '../Picture.jsx'
 
 /*
   Page renderers for the menu book.
@@ -55,10 +58,10 @@ function Welcome({ p }) {
   )
 }
 
-function Photo({ p }) {
+function Photo({ p, eager }) {
   return (
     <div className="pg-photo">
-      <span className="ink-img pg-photo-img"><img src={p.img} alt="" loading="lazy" /></span>
+      <span className="ink-img pg-photo-img"><Picture src={p.img} sizes="(max-width: 900px) 90vw, 45vw" {...(eager ? { loading: 'eager' } : {})} /></span>
       <div className="pg-photo-copy">
         <Ink as="h3" g={1} className="pg-photo-title">{p.title}</Ink>
         <Ink as="p" g={2} className="pg-photo-sub">{p.subtitle}</Ink>
@@ -88,7 +91,10 @@ function List({ p, n }) {
               </Ink>
               <Ink g={2} className="pg-item-note">{note}</Ink>
             </div>
-            <Ink g={3} className="pg-item-price">₹{price}</Ink>
+            <span className="pg-item-buy">
+              <Ink g={3} className="pg-item-price">₹{price}</Ink>
+              <AddButton item={{ id: `menu-${slug(name)}`, name, price }} className="ab-book" />
+            </span>
           </li>
         ))}
       </ul>
@@ -97,6 +103,10 @@ function List({ p, n }) {
 }
 
 function Tasting({ p }) {
+  const { add, qtyOf } = useCart()
+  const { openDrawer } = useOrderUi()
+  const item = { id: 'menu-thali-tasting', name: 'Thali Tasting (per guest)', price: p.priceValue }
+  const q = qtyOf(item.id)
   return (
     <div className="pg-paper pg-tasting">
       <Ink as="h3" g={1} className="pg-h pg-h-center">{p.title} <em>{p.titleAccent}</em> {p.titleEnd}</Ink>
@@ -112,8 +122,13 @@ function Tasting({ p }) {
         <Ink g={3} className="pg-price-per">{p.per}</Ink>
       </div>
       <span className="ink pg-cta-wrap" data-g={4}>
-        <a href={p.ctaHref} className="ink-t pg-cta" data-pop="">{p.cta}</a>
+        <button type="button" className="ink-t pg-cta" data-pop="" onClick={(e) => { announceAdd(e, item.id); add(item) }}>
+          {q ? `Added × ${q} · add one more` : p.cta}
+        </button>
       </span>
+      {q > 0 && (
+        <button type="button" className="pg-view" onClick={openDrawer}>View my order →</button>
+      )}
     </div>
   )
 }
@@ -130,15 +145,15 @@ function Thanks({ p }) {
 
 const RENDER = { cover: Cover, welcome: Welcome, photo: Photo, list: List, tasting: Tasting, thanks: Thanks }
 
-export function Page({ spread, side }) {
+export function Page({ spread, side, copy }) {
   const s = BOOK.spreads[spread]
   const p = s[side]
   const Comp = RENDER[p.type]
   const folio = spread * 2 + (side === 'right' ? 1 : 0)
   return (
-    <div className={`kb-pg kb-pg-${side} is-blank`} data-spread={spread} data-side={side} data-type={p.type}>
+    <div className={`kb-pg kb-pg-${side}${copy ? '' : ' is-blank'}`} data-spread={spread} data-side={side} data-type={p.type}>
       {/* chapter number = spread index (spread 0 is the closed cover) */}
-      <Comp p={p} n={spread} />
+      <Comp p={p} n={spread} eager={copy} />
       {spread > 0 && p.type !== 'photo' && <span className="pg-folio">{folio}</span>}
       <span className="kb-shade" />
       <span className="kb-cast" />

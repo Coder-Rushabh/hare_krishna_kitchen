@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Marquee from './book/Marquee.jsx'
+import { Sources, srcSets, useLoaded } from './Picture.jsx'
+import { OrderNowButton } from '../order/OrderLayer.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -28,6 +30,47 @@ const IMG = {
   wall: { src: '/images/wall.png', w: 1672, h: 941 },
   food: { src: '/images/thali-full.png', w: 1261, h: 1247 },
   kitchen: { src: '/images/kitchen.png', w: 2138, h: 735 },
+}
+
+// What each layer's width is on screen, so the browser picks a srcset file that
+// is big enough (see LAYOUTS / measure): the scene is 75vh wide on portrait
+// screens and max(100vw, 178vh) on wide ones; the kitchen is 2.3 scenes wide on
+// portrait; the thali is scaled up to about twice the viewport width.
+const SIZES = {
+  wall: '(max-aspect-ratio: 1/1) 75vh, (max-aspect-ratio: 16/9) 178vh, 100vw',
+  kitchen: '(max-aspect-ratio: 1/1) 173vh, (max-aspect-ratio: 16/9) 178vh, 100vw',
+  food: '200vw',
+}
+
+/*
+  One hero layer, shown progressively instead of behind a loader:
+  a ~1 KB pre-blurred copy (.ha-lqip) paints straight away with the same classes,
+  so GSAP positions and animates it exactly like the real image; the sharp
+  AVIF/WebP fades in over it once it arrives, then the blurred copy is hidden.
+*/
+function HeroImg({ src, className, sizes, alt = '', priority }) {
+  const s = srcSets(src)
+  const { ref, loaded, onLoad, onError } = useLoaded()
+  return (
+    <>
+      {s && <img className={`${className} ha-lqip ${loaded ? 'is-done' : ''}`} src={s.m.lqip} alt="" aria-hidden="true" />}
+      <picture>
+        <Sources src={src} sizes={sizes} />
+        <img
+          ref={ref}
+          className={`${className} ${loaded ? 'is-in' : 'is-wait'}`}
+          src={src}
+          alt={alt}
+          width={s?.m.w}
+          height={s?.m.h}
+          decoding="async"
+          fetchpriority={priority ? 'high' : undefined}
+          onLoad={onLoad}
+          onError={onError}
+        />
+      </picture>
+    </>
+  )
 }
 
 // Centre and diameter of the round thali board inside the food image (fractions).
@@ -164,7 +207,6 @@ export default function HeroAnimation() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const origin = `${BOARD.cx * 100}% ${BOARD.cy * 100}%`
     let m = measure()
-    let cancelled = false
 
     const ctx = gsap.context((self) => {
       const q = self.selector
@@ -289,13 +331,10 @@ export default function HeroAnimation() {
         },
       })
 
-      // Scene 1: the kitchen fades in once every layer has decoded
-      gsap.set(stage, { autoAlpha: 0, scale: 1.03 })
-      Promise.all(q('img').map((i) => (i.decode ? i.decode().catch(() => {}) : null))).then(() => {
-        if (cancelled) return
-        gsap.to(stage, { autoAlpha: 1, scale: 1, duration: 1.4, ease: 'power2.out' })
-        ScrollTrigger.refresh()
-      })
+      // Scene 1 needs no loader or fade-in: index.html already painted the
+      // blurred wall and intro line before the JS arrived, the stage takes over
+      // with the same blurred previews, and each layer sharpens as its full
+      // image lands (HeroImg).
 
       return () => {
         ScrollTrigger.removeEventListener('refreshInit', place)
@@ -303,17 +342,14 @@ export default function HeroAnimation() {
       }
     }, el)
 
-    return () => {
-      cancelled = true
-      ctx.revert()
-    }
+    return () => ctx.revert()
   }, [])
 
   return (
     <section className="ha" ref={root} aria-label="Hare Krishna Kitchen">
       <div className="ha-bg" aria-hidden="true" />
       <div className="ha-stage">
-        <img className="ha-layer ha-wall" src={IMG.wall.src} alt="" />
+        <HeroImg className="ha-layer ha-wall" src={IMG.wall.src} sizes={SIZES.wall} priority />
         <div className="ha-intro">
           <p className="ha-intro-title">Something good<br />is cooking.</p>
           <p className="ha-intro-sub">Home-style Indian thalis from the Hare Krishna Kitchen stove.</p>
@@ -321,9 +357,10 @@ export default function HeroAnimation() {
         <div className="ha-food-layer">
           <div className="ha-layer ha-food">
             <div className="ha-food-turn">
-              <img
+              <HeroImg
                 className="ha-food-spin"
                 src={IMG.food.src}
+                sizes={SIZES.food}
                 alt="A full Indian thali with dal, paneer, bhindi, aloo gobi, rice, rotis, raita and gulab jamun"
               />
               {/* labels + steam: same box and rotation as the food image */}
@@ -342,7 +379,7 @@ export default function HeroAnimation() {
             </div>
           </div>
         </div>
-        <img className="ha-layer ha-kitchen" src={IMG.kitchen.src} alt="" />
+        <HeroImg className="ha-layer ha-kitchen" src={IMG.kitchen.src} sizes={SIZES.kitchen} />
       </div>
 
       <div className="ha-copy">
@@ -358,8 +395,8 @@ export default function HeroAnimation() {
           })}
         </div>
         <div className="ha-ctas">
-          <a href="#build" className="btn">Order your thali</a>
-          <a href="#steps" className="btn btn-ghost">How it works</a>
+          <OrderNowButton className="btn">Order now</OrderNowButton>
+          <a href="#menu" className="btn btn-ghost">See the menu</a>
         </div>
         <ul className="ha-facts">
           {FACTS.map((f) => <li key={f}>{f}</li>)}

@@ -5,6 +5,8 @@ import { BOOK, RIBBONS } from '../../content/bookContent.js'
 import { Page } from './Pages.jsx'
 import Marquee from './Marquee.jsx'
 import './book.css'
+import { getLenis } from '../../smoothScroll.js'
+import { BookGL } from '../../three/BookGL.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -50,10 +52,12 @@ export default function BookSection() {
     const el = root.current
     const q = gsap.utils.selector(el)
     const leaves = q('.kb-leaf')
-    const pageEl = (s, side) => el.querySelector(`.kb-pg[data-spread="${s}"][data-side="${side}"]`)
+    const pageEl = (s, side) => el.querySelector(`.kb-book .kb-pg[data-spread="${s}"][data-side="${side}"]`)
     const leftOf = (s) => pageEl(s, 'left') // null for the closed cover
     const rightOf = (s) => pageEl(s, 'right')
-    const allPages = q('.kb-pg')
+    const allPages = q('.kb-book .kb-pg')
+    let gl = null // WebGL page turner (desktop); null = CSS turns only
+    const glLeaf = [] // per leaf: this turn is drawn in WebGL
 
     // ---------- split running text into one element per rendered line ----------
     const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
@@ -84,13 +88,23 @@ export default function BookSection() {
       const t = inkTexts(page)
       const im = inkImgs(page)
       gsap.killTweensOf([...t, ...im])
-      gsap.set(t, { opacity: 0, clipPath: 'inset(0 100% 0 0)', filter: 'none', scale: 1 })
-      gsap.set(im, { opacity: 0, filter: 'none' })
+      if (t.length) gsap.set(t, { opacity: 0, clipPath: 'inset(0 100% 0 0)', filter: 'none', scale: 1 })
+      if (im.length) gsap.set(im, { opacity: 0, filter: 'none' })
+    }
+
+    const unblank = (page) => {
+      page.classList.remove('is-blank')
+      delete page.dataset.blank
+      const t = inkTexts(page)
+      const im = inkImgs(page)
+      gsap.killTweensOf([...t, ...im])
+      if (t.length) gsap.set(t, { clearProps: 'opacity,clipPath,filter,transform' })
+      if (im.length) gsap.set(im, { clearProps: 'opacity,filter,transform' })
     }
 
     let revealTl = null
-    const reveal = (s) => {
-      const pages = [leftOf(s), rightOf(s)].filter(Boolean)
+    const reveal = (s, skip) => {
+      const pages = [leftOf(s), rightOf(s)].filter((p) => p && p !== skip)
       revealTl && revealTl.progress(1).kill()
       revealTl = gsap.timeline()
       // Order: images straight away; text by group (headings, items, price,
@@ -102,7 +116,8 @@ export default function BookSection() {
         .map((o) => o.t)
       pages.forEach((p) => { p.classList.remove('is-blank'); delete p.dataset.blank })
 
-      revealTl.fromTo(pages.flatMap(inkImgs),
+      const imgs = pages.flatMap(inkImgs)
+      if (imgs.length) revealTl.fromTo(imgs,
         { opacity: 0, filter: 'blur(10px)', scale: 1.04 },
         { opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.5, ease: 'power2.out', clearProps: 'filter,transform' }, 0)
 
@@ -132,9 +147,12 @@ export default function BookSection() {
       const m = Math.sin(((a - 2) / 176) * Math.PI) // 0 at rest, 1 when the leaf stands upright
       // curl: a touch of skew and narrowing at the midpoint of the turn
       leaves[i].style.transform = `rotateY(${r}deg) translateZ(${L - i}px) skewY(${(-2 * m).toFixed(3)}deg) scaleX(${(1 - 0.02 * m).toFixed(4)})`
+      // mid-turn leaves are drawn by WebGL (real bend); the HTML faces step aside
+      const useGL = !!gl && glLeaf[i] && a > 2.5 && a < 177.5
+      if (gl) (useGL ? gl.setLeaf(i, r) : gl.hideLeaf(i))
       // show only the face pointing at the viewer
-      faces[i][0].style.visibility = a < 90 ? 'visible' : 'hidden'
-      faces[i][1].style.visibility = a < 90 ? 'hidden' : 'visible'
+      faces[i][0].style.visibility = !useGL && a < 90 ? 'visible' : 'hidden'
+      faces[i][1].style.visibility = !useGL && a >= 90 ? 'visible' : 'hidden'
       // fallback stacking for browsers that flatten 3D (ignored otherwise)
       leaves[i].style.zIndex = a < 90 ? 100 - i : 100 + i
       // the left half of the book only exists once the cover is open
@@ -155,6 +173,16 @@ export default function BookSection() {
         const { phone, reduce } = ctx.conditions
         const stage = q('.kb-stage')[0]
         const slide = q('.kb-slide')[0]
+
+        // Real bending pages on desktop. Phones keep the CSS turn (page
+        // pictures would cost too much memory there).
+        if (!phone && !reduce) {
+          try {
+            gl = new BookGL({ host: q('.kb-3d')[0], book: q('.kb-book')[0], slide, srcRoot: q('.kb-texsrc')[0], leaves: L })
+          } catch {
+            gl = null // no WebGL: CSS turns
+          }
+        }
 
         // positions the reader can stop at
         const positions = phone
@@ -185,6 +213,16 @@ export default function BookSection() {
           const forward = s > Math.max(shown, 0)
           let todo = leaves.map((_, i) => i).filter((i) => state[i].r !== (i < s ? -178 : -2))
           if (!forward) todo = todo.reverse()
+          // WebGL only for leaves whose page pictures are ready (decided once per turn)
+          todo.forEach((i) => { glLeaf[i] = !!gl && gl.ready(i) })
+          // The page the last leaf lands on was shown fully written as a WebGL
+          // picture, so it arrives written; only the uncovered page writes in.
+          let landed = null
+          const lastLeaf = todo[todo.length - 1]
+          if (lastLeaf !== undefined && glLeaf[lastLeaf]) {
+            landed = forward ? leftOf(s) : rightOf(s)
+            if (landed) unblank(landed)
+          }
           todo.forEach((i, k) => {
             gsap.to(state[i], {
               r: i < s ? -178 : -2,
@@ -198,7 +236,7 @@ export default function BookSection() {
           // start writing once the last flip is ~60% done
           const total = todo.length ? (todo.length - 1) * 0.15 + 0.9 : 0
           revealCall && revealCall.kill()
-          revealCall = gsap.delayedCall(todo.length ? total - 0.9 * 0.4 : 0, () => reveal(s))
+          revealCall = gsap.delayedCall(todo.length ? total - 0.9 * 0.4 : 0, () => reveal(s, landed))
           shown = s
         }
 
@@ -207,6 +245,7 @@ export default function BookSection() {
           cur = idx
           const pos = positions[idx]
           flipTo(pos.s)
+          gl && gl.prefetchAround(pos.s)
           // slide with the turning cover (0.9s) or between pages on phones (0.6s)
           gsap.to(slide, { xPercent: xFor(pos), duration: reduce ? 0 : phone ? 0.6 : 0.9, ease: 'power2.inOut', overwrite: true })
           setActive(pos.s)
@@ -248,6 +287,14 @@ export default function BookSection() {
 
         // scroll the window to a position (keeps scroll and book in sync)
         const scrollTo = (y) => {
+          const lenis = getLenis()
+          if (lenis) {
+            // `jump` marks a glide in progress so repeated arrow presses keep counting from the target
+            jump && jump.kill()
+            jump = { kill() {} }
+            lenis.scrollTo(y, { duration: Math.min(1.4, 0.5 + Math.abs(y - window.scrollY) / 4000), onComplete: () => { jump = null } })
+            return
+          }
           const html = document.documentElement
           const proxy = { y: window.scrollY }
           jump && jump.kill()
@@ -292,6 +339,13 @@ export default function BookSection() {
           acc += dx
           if (Math.abs(acc) > 40) { api.current.step(acc > 0 ? 1 : -1); acc = 0; lock = now + 750 }
         }
+        let glTimer = 0
+        const onGlResize = () => { clearTimeout(glTimer); glTimer = setTimeout(() => gl && gl.layout(), 150) }
+        const onCart = () => { clearTimeout(glTimer); glTimer = setTimeout(() => gl && gl.invalidate(Math.max(shown, 0)), 400) }
+        window.addEventListener('resize', onGlResize)
+        window.addEventListener('hkk:cart', onCart)
+        if (gl) { gl.layout(); gl.prefetchAround(0) }
+
         book3d.addEventListener('touchstart', onTouchStart, { passive: true })
         book3d.addEventListener('touchend', onTouchEnd, { passive: true })
         stage.addEventListener('wheel', onWheel, { passive: false })
@@ -300,6 +354,11 @@ export default function BookSection() {
           book3d.removeEventListener('touchstart', onTouchStart)
           book3d.removeEventListener('touchend', onTouchEnd)
           stage.removeEventListener('wheel', onWheel)
+          window.removeEventListener('resize', onGlResize)
+          window.removeEventListener('hkk:cart', onCart)
+          clearTimeout(glTimer)
+          if (gl) { gl.dispose(); gl = null }
+          glLeaf.length = 0
           revealCall && revealCall.kill()
           jump && jump.kill()
           document.documentElement.style.scrollBehavior = ''
@@ -315,8 +374,18 @@ export default function BookSection() {
       if (!alive) return
       splitLines()
       allPages.forEach((p) => { if (p.dataset.blank) blank(p, true) })
+      if (gl) { gl.layout(); gl.invalidate(0) }
     }
     document.fonts.ready.then(() => { resplit(); ScrollTrigger.refresh() })
+
+    // Book photos sit on hidden page faces, where lazy loading may never fire.
+    // Start loading them as the reader approaches, so no page lands dark.
+    const preload = ScrollTrigger.create({
+      trigger: el,
+      start: 'top bottom+=150%',
+      once: true,
+      onEnter: () => q('.kb-book img').forEach((img) => { img.loading = 'eager' }),
+    })
     let lastW = window.innerWidth
     let timer = 0
     const onResize = () => {
@@ -329,6 +398,7 @@ export default function BookSection() {
 
     return () => {
       alive = false
+      preload.kill()
       window.removeEventListener('resize', onResize)
       clearTimeout(timer)
       revealTl && revealTl.kill()
@@ -389,6 +459,14 @@ export default function BookSection() {
             </ul>
             <span className="kb-flag" aria-hidden="true" />
           </nav>
+        </div>
+
+        {/* Fully written copies of every page, off-screen and inert: BookGL
+            snapshots these into the textures for the bending pages. */}
+        <div className="kb-texsrc" aria-hidden="true" ref={(n) => n && n.setAttribute('inert', '')}>
+          {BOOK.spreads.flatMap((sp, s) => ['left', 'right'].filter((side) => sp[side]).map((side) => (
+            <div className="kb-tex" key={`${s}${side}`}><Page spread={s} side={side} copy /></div>
+          )))}
         </div>
 
         <Marquee className="kb-thin-bottom mq-thin" words={RIBBONS.thin} seconds={30} />
