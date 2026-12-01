@@ -20,7 +20,7 @@ export function OrderOptions() {
   const { openDrawer } = useOrderUi()
   const d = SITE.delivery
   return (
-    <section className="oo" id="order" aria-labelledby="oo-h" data-ambient>
+    <section className="oo" id="order" aria-labelledby="oo-h">
       <div className="oo-head">
         <p className="oo-eyebrow">Order now</p>
         <h2 id="oo-h">Your food, your way.</h2>
@@ -61,7 +61,7 @@ export function OrderOptions() {
 export function KitchenInfo() {
   const d = SITE.delivery
   return (
-    <section className="ki" id="visit" aria-labelledby="ki-h" data-ambient>
+    <section className="ki" id="visit" aria-labelledby="ki-h">
       <h2 id="ki-h">Find the kitchen</h2>
       <div className="ki-grid">
         <div className="ki-block">

@@ -15,6 +15,8 @@ export const SITE = {
   swiggy: 'https://www.swiggy.com/', // DEMO: paste your Swiggy restaurant link
   zomato: 'https://www.zomato.com/', // DEMO: paste your Zomato restaurant link
   instagram: 'https://www.instagram.com/', // DEMO
+  facebook: 'https://www.facebook.com/', // DEMO, set to '' to hide
+  youtube: 'https://www.youtube.com/', // DEMO, set to '' to hide
 
   address: 'Shop 4, Demo Market Road, Your City 400001', // DEMO
 
@@ -26,6 +28,23 @@ export const SITE = {
   email: 'hello@example.com', // DEMO
   // Grievance officer for privacy and order complaints (DPDP Act 2023 / Consumer Protection (E-Commerce) Rules 2020)
   grievance: { name: 'YOUR NAME', email: 'hello@example.com' }, // DEMO
+
+  // How customers pay for WhatsApp orders (shown in the Terms)
+  payment: 'UPI or cash, on delivery or at pickup', // DEMO
+  paymentMethods: ['UPI', 'Cash'], // DEMO: badges in the footer
+  // Where disputes go (Terms → governing law)
+  jurisdiction: 'Your City', // DEMO
+
+  // Your choices, quoted in the policies. Change to match what you actually do.
+  policy: {
+    chatKeepDays: 90, // delete customers' address/phone from order chats after this
+    complaintHours: 2, // report a wrong/missing/spoiled item within this many hours
+    refundDays: 7, // refunds reach the customer within this many days
+    replyDays: 7, // reply to privacy / grievance requests within this many days
+  },
+  // Set true only after a lawyer (or you) has checked /legal.html against how the
+  // kitchen really works. Until then the page shows a "draft" banner.
+  legalReviewed: false,
 
   privacy: {
     version: '2026-12-01', // bump when the Terms / policies change; quoted in each WhatsApp order
@@ -48,7 +67,4 @@ export const SITE = {
     fee: 30, // ₹
     freeAbove: 499, // ₹, free delivery from this order value
   },
-
-  // Built-your-own thali price (Thali builder section)
-  thali: { basePrice: 199, includedBowls: 4, extraBowl: 30 },
 }

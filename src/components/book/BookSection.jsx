@@ -6,7 +6,6 @@ import { Page } from './Pages.jsx'
 import Marquee from './Marquee.jsx'
 import './book.css'
 import { getLenis } from '../../smoothScroll.js'
-import { BookGL } from '../../three/BookGL.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -176,12 +175,20 @@ export default function BookSection() {
 
         // Real bending pages on desktop. Phones keep the CSS turn (page
         // pictures would cost too much memory there).
+        // three.js loads on its own after the page is up (code-split), so it never
+        // delays the first screen; until it arrives, turns use CSS.
+        let glAlive = true
         if (!phone && !reduce) {
-          try {
-            gl = new BookGL({ host: q('.kb-3d')[0], book: q('.kb-book')[0], slide, srcRoot: q('.kb-texsrc')[0], leaves: L })
-          } catch {
-            gl = null // no WebGL: CSS turns
-          }
+          import('../../three/BookGL.js').then(({ BookGL }) => {
+            if (!glAlive) return
+            try {
+              gl = new BookGL({ host: q('.kb-3d')[0], book: q('.kb-book')[0], slide, srcRoot: q('.kb-texsrc')[0], leaves: L })
+              gl.layout()
+              gl.prefetchAround(Math.max(shown, 0))
+            } catch {
+              gl = null // no WebGL: CSS turns
+            }
+          }).catch(() => {})
         }
 
         // positions the reader can stop at
@@ -344,7 +351,6 @@ export default function BookSection() {
         const onCart = () => { clearTimeout(glTimer); glTimer = setTimeout(() => gl && gl.invalidate(Math.max(shown, 0)), 400) }
         window.addEventListener('resize', onGlResize)
         window.addEventListener('hkk:cart', onCart)
-        if (gl) { gl.layout(); gl.prefetchAround(0) }
 
         book3d.addEventListener('touchstart', onTouchStart, { passive: true })
         book3d.addEventListener('touchend', onTouchEnd, { passive: true })
@@ -357,6 +363,7 @@ export default function BookSection() {
           window.removeEventListener('resize', onGlResize)
           window.removeEventListener('hkk:cart', onCart)
           clearTimeout(glTimer)
+          glAlive = false
           if (gl) { gl.dispose(); gl = null }
           glLeaf.length = 0
           revealCall && revealCall.kill()
@@ -414,6 +421,10 @@ export default function BookSection() {
   return (
     <section className="kb" id="menu" ref={root} aria-labelledby="kb-h" onKeyDown={onKeyDown}>
       <div className="kb-stage">
+        {/* giant faint chapter name behind the book; re-keyed so it fades in on each chapter */}
+        <div className="kb-bigword" aria-hidden="true">
+          <span key={active}>{BOOK.spreads[active].tab}</span>
+        </div>
         <header className="kb-head">
           <p className="kb-eyebrow">{BOOK.eyebrow}</p>
           <h2 id="kb-h" className="kb-title">{BOOK.title} <span>{BOOK.titleAccent}</span></h2>

@@ -143,7 +143,7 @@ export default function OrderMoment() {
     // where the tiffin stands: just above the left end of the cart pill
     const anchor = () => {
       const pill = document.querySelector('.ol-pill')
-      if (!pill) return null
+      if (!pill || pill.closest('.is-tucked')) return null
       const r = pill.getBoundingClientRect()
       return { x: r.left + 32, y: r.top - 8, r }
     }

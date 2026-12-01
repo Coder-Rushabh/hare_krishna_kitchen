@@ -1,0 +1,138 @@
+/* ---------- "The kitchen": video panel + dish cards (KitchenVideo.jsx) ---------- */
+.kv {
+  --kv-yellow: #f5c518;
+  --kv-red: #d7192a;
+  position: relative;
+  padding: clamp(56px, 8vw, 100px) clamp(12px, 3vw, 40px) 0;
+  scroll-margin-top: 60px;
+}
+.kv-panel {
+  position: relative;
+  max-width: 1320px;
+  min-height: clamp(460px, 68vh, 640px);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #120b0a url('/videos/tadka-poster.jpg') center / cover;
+  color: #fff6ea;
+  isolation: isolate;
+}
+.kv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+/* darken the left for the copy, warm the whole frame a touch */
+.kv-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(10, 6, 5, 0.88) 0%, rgba(10, 6, 5, 0.6) 38%, rgba(10, 6, 5, 0.05) 75%),
+    linear-gradient(0deg, rgba(10, 6, 5, 0.7), transparent 40%),
+    radial-gradient(ellipse 50% 60% at 75% 45%, rgba(227, 120, 30, 0.18), transparent 70%);
+}
+.kv-copy {
+  max-width: 620px;
+  padding: clamp(36px, 6vw, 72px) clamp(24px, 5vw, 64px) clamp(110px, 14vw, 150px);
+}
+.kv-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--kv-yellow);
+}
+.kv-eyebrow span { width: 28px; height: 2px; background: currentColor; }
+.kv-title {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 5.4vw, 78px);
+  line-height: 0.95;
+  color: #fff;
+}
+.kv-title em { font-style: normal; color: var(--kv-yellow); }
+.kv-text { margin: 20px 0 28px; max-width: 46ch; font-size: clamp(15px, 1.2vw, 17px); line-height: 1.6; color: rgba(255, 246, 234, 0.82); }
+.kv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--kv-yellow);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.kv-btn:hover { background: var(--kv-yellow); color: #1a0f0b; }
+.kv-mark { display: flex; align-items: center; gap: 10px; margin: 28px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 246, 234, 0.75); }
+.kv-mark b { font-family: var(--font-display); font-size: 18px; color: #fff; letter-spacing: 0; }
+.kv-mark i { width: 7px; height: 7px; border-radius: 50%; background: var(--kv-red); box-shadow: 0 0 0 4px rgba(215, 25, 42, 0.25); }
+
+/* cards overlap the panel's bottom edge */
+.kv-cards {
+  position: relative;
+  z-index: 2;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(12px, 1.6vw, 22px);
+  max-width: 1180px;
+  margin: calc(clamp(80px, 10vw, 120px) * -1) auto 0;
+  padding: 0 clamp(8px, 2vw, 24px);
+}
+.kv-card {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 50px -24px rgba(26, 15, 11, 0.55), 0 2px 0 rgba(255, 255, 255, 0.6) inset;
+  /* hover lift uses `translate`, so it never fights GSAP's `transform` */
+  transition: translate 0.25s ease, box-shadow 0.25s ease;
+}
+.kv-card:hover { translate: 0 -6px; box-shadow: 0 34px 60px -26px rgba(26, 15, 11, 0.6); }
+.kv-card-img { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #e9dccb; }
+.kv-card-img .pic, .kv-card-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kv-card:hover .kv-card-img img { transform: scale(1.05); }
+.kv-card-img img { transition: transform 0.6s ease; }
+.kv-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #1a0f0b;
+  background: var(--kv-yellow);
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.5);
+}
+.kv-badge.is-green { background: #3fa34d; color: #fff; }
+.kv-card-body { padding: 14px 16px 16px; }
+.kv-card h3 { font-size: 22px; color: var(--wood); }
+.kv-card p { margin: 6px 0 12px; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.kv-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.kv-card-foot b { font-family: var(--font-display); font-size: 24px; font-weight: 400; color: var(--kv-red); }
+.ab-kv.ab-add { width: 38px; height: 38px; background: var(--kv-red); box-shadow: 0 6px 14px -6px rgba(215, 25, 42, 0.8); }
+.ab-kv.ab-add:hover { background: #a8101f; }
+.ab-kv.ab-step { background: var(--kv-red); }
+
+.kv-ticker { --red: #d7192a; --yellow: #f5c518; --ui: 'Inter', system-ui, sans-serif; margin: clamp(56px, 7vw, 88px) calc(clamp(12px, 3vw, 40px) * -1) 0; }
+
+@media (max-width: 960px) {
+  .kv-cards { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .kv-panel { min-height: 0; }
+  .kv-shade { background: linear-gradient(0deg, rgba(10, 6, 5, 0.9) 10%, rgba(10, 6, 5, 0.55) 60%, rgba(10, 6, 5, 0.35)); }
+  /* cards become a swipeable row */
+  .kv-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: none; }
+  .kv-card { flex: 0 0 78%; scroll-snap-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .kv-card, .kv-card-img img { transition: none; } }

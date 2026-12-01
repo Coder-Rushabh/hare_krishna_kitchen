@@ -218,6 +218,7 @@ function Floaters() {
   const { count, total } = useCart()
   const { openDrawer } = useOrderUi()
   const [overBook, setOverBook] = useState(false)
+  const [overFooter, setOverFooter] = useState(false)
   const [bump, setBump] = useState(0)
   const prev = useRef(count)
   useEffect(() => {
@@ -231,9 +232,18 @@ function Floaters() {
     io.observe(el)
     return () => io.disconnect()
   }, [])
+  // The footer has its own WhatsApp / "View order" buttons, so the floating
+  // ones step aside there instead of covering footer content.
+  useEffect(() => {
+    const el = document.getElementById('footer')
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setOverFooter(e.isIntersecting), { rootMargin: '0px 0px -60px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
   return (
-    <div className={`ol-float ${overBook ? 'is-over-book' : ''}`}>
+    <div className={`ol-float ${overBook ? 'is-over-book' : ''} ${overFooter ? 'is-tucked' : ''}`} inert={overFooter ? '' : undefined}>
       {count > 0 && (
         <button type="button" className="ol-pill" key={bump} onClick={openDrawer}>
           <span className="ol-pill-n">{count}</span>

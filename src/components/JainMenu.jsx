@@ -125,7 +125,7 @@ export default function JainMenu() {
 
   return (
     <>
-    <section className="jm" ref={root} aria-labelledby="jm-h">
+    <section className="jm" id="jain" ref={root} aria-labelledby="jm-h">
       <div className="jm-bigword" aria-hidden="true">JAIN THALI JAIN THALI</div>
 
       <header className="jm-head">

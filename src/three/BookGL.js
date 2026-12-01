@@ -271,7 +271,15 @@ export class BookGL {
       await Promise.all([...node.querySelectorAll('img')].map((img) => (img.decode ? img.decode().catch(() => {}) : null)))
       // <Picture> keeps the photo hidden until React marks it loaded: wait for that
       for (let t = 0; t < 40 && node.querySelector('.pic:not(.is-loaded)'); t++) await new Promise((r) => setTimeout(r, 100))
-      const cv = await toCanvas(node, { pixelRatio: this.texRatio, fontEmbedCSS, cacheBust: false, skipAutoScale: true })
+      const cv = await toCanvas(node, {
+        pixelRatio: this.texRatio,
+        fontEmbedCSS,
+        cacheBust: false,
+        skipAutoScale: true,
+        // <picture> <source srcset> URLs can't load inside the snapshot; drop them so
+        // the inlined <img> is used
+        filter: (n) => n.tagName !== 'SOURCE',
+      })
       if (this.disposed) return
       const t = new THREE.CanvasTexture(cv)
       t.colorSpace = THREE.SRGBColorSpace

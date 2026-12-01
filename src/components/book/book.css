@@ -498,3 +498,38 @@
 .kb-texsrc { position: absolute; left: -400vw; top: 0; pointer-events: none; }
 .kb-tex { position: relative; width: calc(var(--bw) / 2); height: var(--bh); margin-bottom: 8px; }
 .kb-texsrc .pic.is-loaded img { animation: none; } /* snapshot the photo fully faded in */
+
+/* ---------------- faint background: chapter name + dotted pattern ---------------- */
+.kb-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(215, 25, 42, 0.09) 1.2px, transparent 1.6px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, #000 85%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, #000 85%);
+}
+.kb-bigword {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.kb-bigword span {
+  font-family: var(--display);
+  font-size: clamp(120px, 22vw, 380px);
+  line-height: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(215, 25, 42, 0.055);
+  transform: translateY(4%);
+  animation: kb-bigword 0.9s ease-out both;
+}
+@keyframes kb-bigword { from { opacity: 0; transform: translateY(4%) scale(1.06); letter-spacing: 0.06em; } }
+.kb-bookwrap { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .kb-bigword span { animation: none; } }
+@media (max-width: 767px) { .kb-bigword span { font-size: 34vw; } }

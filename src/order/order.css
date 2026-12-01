@@ -403,19 +403,101 @@ button.btn, .order-now { border: 0; cursor: pointer; font: inherit; font-weight:
 .ki-links a { font-weight: 700; color: var(--blue-deep); }
 @media (max-width: 860px) { .ki-grid { grid-template-columns: 1fr; } }
 
-/* ---------- footer ---------- */
-.footer { align-items: center; }
-.footer-brand { display: grid; gap: 2px; }
-.footer-name { font-family: var(--font-display); font-size: 22px; text-transform: uppercase; color: #fff6ea; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
-.footer-links a { display: inline-flex; align-items: center; gap: 6px; color: #f1dfc8; font-weight: 700; text-decoration: none; }
-.footer-links a:hover { color: #fff; }
-.footer-wa { width: 18px; height: 18px; }
-.footer .ol-apps { width: min(280px, 100%); }
+/* ---------- floating buttons step aside over the footer ---------- */
+.ol-float { transition: bottom 0.35s ease, opacity 0.3s ease, transform 0.3s ease; }
+.ol-float.is-tucked { opacity: 0; transform: translateY(24px); pointer-events: none; }
 
-/* remember-me + terms consent (both unticked by default) */
-.ol-consent { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
-.ol-check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.45; color: var(--ink); cursor: pointer; }
-.ol-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--wa-dark); }
-.ol-check a { color: var(--wa-dark); font-weight: 700; }
-.ol-forget { justify-self: start; margin-left: 30px; padding: 0; border: 0; background: none; color: var(--ink-soft); font: 600 12px var(--font-text); text-decoration: underline; cursor: pointer; }
+/* ---------- footer (components/SiteFooter.jsx) ---------- */
+/* footer.footer beats the older .footer rule in index.css, which can load later in the build */
+footer.footer { display: block; padding: 52px clamp(16px, 4vw, 48px) 0; }
+footer.footer > :not(.ds-road):not(.ft-giant) { max-width: 1240px; margin-left: auto; margin-right: auto; }
+.ft-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid rgba(241, 223, 200, 0.18);
+}
+.ft-brand { display: grid; gap: 4px; }
+.footer-name { font-family: var(--font-display); font-size: 30px; line-height: 1; text-transform: uppercase; color: #fff6ea; }
+.ft-marks { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
+.ft-marks li { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: rgba(255, 246, 234, 0.1); font-size: 12px; font-weight: 700; color: #fff6ea; }
+/* the green square-and-dot veg symbol */
+.ft-veg i { position: relative; width: 14px; height: 14px; border: 2px solid #3fa34d; border-radius: 2px; background: #fff; }
+.ft-veg i::after { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: #3fa34d; }
+
+.ft-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ft-wa, .ft-app, .ft-order {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: 800 15px var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+.ft-wa:hover, .ft-app:hover, .ft-order:hover { transform: translateY(-2px); filter: brightness(1.06); }
+.ft-wa { background: var(--wa); color: #fff; }
+.ft-wa-i { width: 20px; height: 20px; }
+.ft-swiggy { background: var(--swiggy); color: #fff; }
+.ft-zomato { background: var(--zomato); color: #fff; }
+.ft-order { background: #fff6ea; color: var(--wood); }
+.ft-order-n { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; background: var(--turmeric); color: var(--ink); font-size: 13px; }
+
+.ft-cols { display: grid; grid-template-columns: 1fr 1.2fr 0.8fr 1.1fr; gap: 32px; padding: 36px 0; }
+.ft-cols h3 { margin: 0 0 14px; font-size: 20px; color: #fff6ea; }
+.ft-badge { font-size: 12px; }
+.ft-hours { list-style: none; margin: 12px 0 0; padding: 0; }
+.ft-hours li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed rgba(241, 223, 200, 0.2); }
+.ft-hours b { color: #fff6ea; }
+.ft-small { margin: 10px 0 0; font-size: 13px; line-height: 1.55; opacity: 0.85; }
+.ft-small a { color: inherit; }
+.ft-areas { margin: 0; color: #fff6ea; font-weight: 600; line-height: 1.6; }
+.ft-links { list-style: none; display: grid; gap: 9px; margin: 0; padding: 0; }
+.ft-links a { color: #f1dfc8; font-weight: 700; text-decoration: none; }
+.ft-links a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+
+.ft-map { display: block; max-width: 300px; overflow: hidden; border-radius: 14px; color: #fff6ea; font-size: 12px; font-weight: 700; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(241, 223, 200, 0.2); }
+.ft-map svg { display: block; width: 100%; height: auto; transition: transform 0.4s ease; }
+.ft-map:hover svg { transform: scale(1.04); }
+.ft-map span { display: block; padding: 8px 12px; background: rgba(0, 0, 0, 0.22); }
+.ft-social { list-style: none; display: flex; gap: 10px; margin: 14px 0 0; padding: 0; }
+.ft-social a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 246, 234, 0.1); color: #fff6ea; transition: background-color 0.2s ease; }
+.ft-social a:hover { background: var(--turmeric); color: var(--ink); }
+.ft-social svg { width: 20px; height: 20px; }
+
+.ft-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 0 22px; font-size: 13px; font-weight: 700; }
+.ft-pay ul { list-style: none; display: flex; gap: 8px; margin: 0; padding: 0; }
+.ft-pay li { padding: 4px 12px; border-radius: 6px; background: #fff6ea; color: var(--wood); font-weight: 800; letter-spacing: 0.04em; }
+
+.ft-copy { margin: 0; padding: 18px 0 0; font-size: 13px; opacity: 0.8; }
+/* giant closing wordmark, cropped by the bottom of the page */
+.ft-giant {
+  margin: 10px 0 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: min(6.2vw, 92px);
+  line-height: 0.82;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+  color: rgba(255, 246, 234, 0.06);
+  height: 0.72em;
+  user-select: none;
+}
+
+@media (max-width: 960px) { .ft-cols { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) {
+  .ft-cols { grid-template-columns: 1fr; gap: 26px; }
+  .ft-cta { width: 100%; }
+  .ft-cta > * { flex: 1 1 auto; }
+  .ft-wa { flex-basis: 100%; }
+  .ft-giant { font-size: 9.4vw; }
+}

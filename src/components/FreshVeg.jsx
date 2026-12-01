@@ -24,7 +24,7 @@ const CARDS = [
 ]
 const MID = (CARDS.length - 1) / 2
 
-const PROMISES = ['No meat, no eggs, ever', 'Cooked after you order', 'Sabzi from the day’s market', 'Jain on request']
+const PROMISES = ['No meat, fish or eggs', 'Cooked after you order', 'Sabzi that changes with the market', 'Jain on request']
 
 /* The Indian vegetarian mark: green square, green dot */
 function VegMark({ className }) {
@@ -81,8 +81,8 @@ export default function FreshVeg() {
           Cooked fresh. <em>Pure veg,</em> always.
         </h2>
         <p className="fv-sub">
-          Nothing waits under a heat lamp. Your dal is tempered and your phulkas are rolled
-          after you order, in a kitchen where meat and eggs never come through the door.
+          Your dal is tempered and your phulkas are rolled after you order, not hours
+          before. And everything we cook is vegetarian: no meat, no fish, no eggs.
         </p>
         <ul className="fv-promises">
           {PROMISES.map((p) => <li key={p}><VegMark className="fv-veg" /> {p}</li>)}
